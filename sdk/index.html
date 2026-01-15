@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Gateway SDK - Example</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+            margin: 0;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            color: white;
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        .example-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+        }
+        .example-card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        .example-card h2 {
+            color: #111827;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+        .code-example {
+            background: #f3f4f6;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 15px;
+            overflow-x: auto;
+            font-size: 12px;
+            color: #374151;
+            font-family: 'Monaco', 'Courier New', monospace;
+            margin-bottom: 20px;
+        }
+        .footer {
+            color: white;
+            text-align: center;
+            margin-top: 40px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Payment Gateway SDK</h1>
+            <p>Embeddable Payment Integration</p>
+        </div>
+
+        <div class="example-grid">
+            <div class="example-card">
+                <h2>Integration Example</h2>
+                <p>Include the SDK and initialize it with your configuration:</p>
+                <div class="code-example">
+&lt;script src="/sdk/payment-gateway.js"&gt;&lt;/script&gt;
+&lt;div id="payment-container"&gt;&lt;/div&gt;
+
+&lt;script&gt;
+  new PaymentGateway({
+    apiUrl: 'http://localhost:8000',
+    publicKey: 'your_public_key',
+    containerId: 'payment-container',
+    onSuccess: (data) =&gt; {
+      console.log('Payment successful:', data);
+    },
+    onError: (error) =&gt; {
+      console.error('Payment failed:', error);
+    }
+  });
+&lt;/script&gt;
+                </div>
+            </div>
+
+            <div class="example-card">
+                <h2>Features</h2>
+                <ul style="line-height: 1.8; color: #374151;">
+                    <li>✅ Embeddable payment form</li>
+                    <li>✅ HMAC signature verification</li>
+                    <li>✅ Idempotency key handling</li>
+                    <li>✅ Async payment processing</li>
+                    <li>✅ Webhook integration</li>
+                    <li>✅ Error handling</li>
+                    <li>✅ Mobile responsive</li>
+                    <li>✅ Easy configuration</li>
+                </ul>
+            </div>
+
+            <div class="example-card">
+                <h2>Live Demo</h2>
+                <div id="payment-gateway-container" style="margin-top: 20px;"></div>
+            </div>
+
+            <div class="example-card">
+                <h2>API Methods</h2>
+                <div class="code-example" style="margin-bottom: 0;">
+// Initialize
+const pg = new PaymentGateway(config);
+
+// Show message
+pg.showMessage(message, type);
+
+// Generate idempotency key
+const key = pg.generateIdempotencyKey();
+
+// Submit payment
+pg.submitPayment(formElement);
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>&copy; 2025 Payment Gateway SDK. All rights reserved.</p>
+        </div>
+    </div>
+
+    <script src="/sdk/payment-gateway.js"></script>
+    <script>
+        // Initialize demo payment gateway
+        new PaymentGateway({
+            apiUrl: 'http://localhost:8000',
+            containerId: 'payment-gateway-container',
+            onSuccess: (data) => {
+                console.log('Payment successful:', data);
+                alert('Payment processed successfully! Payment ID: ' + data.id);
+            },
+            onError: (error) => {
+                console.error('Payment error:', error);
+            }
+        });
+    </script>
+</body>
+</html>

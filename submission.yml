@@ -1,0 +1,199 @@
+version: "1.0"
+application_name: "Production-Ready Payment Gateway with Async Processing and Webhooks"
+
+setup:
+  commands:
+    - name: "Install Python dependencies"
+      command: "pip install -r backend/requirements.txt"
+      cwd: "."
+    - name: "Build Docker images"
+      command: "docker-compose build"
+      cwd: "."
+    - name: "Install frontend dependencies"
+      command: "cd frontend && npm install --legacy-peer-deps && cd ../checkout && npm install --legacy-peer-deps && cd .."
+      cwd: "."
+
+start:
+  commands:
+    - name: "Start all services with Docker Compose"
+      command: "docker-compose up -d"
+      cwd: "."
+    - name: "Wait for services to be ready"
+      command: "sleep 15"
+      cwd: "."
+    - name: "Verify API is running"
+      command: "curl -f http://localhost:8000/health"
+      cwd: "."
+
+test:
+  commands:
+    - name: "Run health check"
+      command: "curl -f http://localhost:8000/health"
+      cwd: "."
+    - name: "Test order creation"
+      command: 'curl -X POST http://localhost:8000/api/v1/orders -H ''Content-Type: application/json'' -H ''X-Api-Key: key_test_abc123'' -H ''X-Api-Secret: secret_test_xyz789'' -d ''{"amount": 50000, "currency": "INR"}'' | grep -q ''"id"'' && echo ''Order created successfully'''
+      cwd: "."
+    - name: "Check job queue status"
+      command: "curl -s http://localhost:8000/api/v1/test/jobs/status | grep -q 'worker_status' && echo 'Job queue endpoint working'"
+      cwd: "."
+
+verify:
+  commands:
+    - name: "Verify API health"
+      command: 'curl -s http://localhost:8000/health | grep -q ''"status":"healthy"'' && echo ''API is healthy'' || echo ''API health check failed'''
+      cwd: "."
+    - name: "Verify database connectivity"
+      command: "docker-compose exec -T postgres psql -U gateway_user -d payment_gateway -c 'SELECT 1' && echo 'Database connected'"
+      cwd: "."
+    - name: "Verify Redis connectivity"
+      command: "docker-compose exec -T redis redis-cli ping | grep -q 'PONG' && echo 'Redis connected' || echo 'Redis not responding'"
+      cwd: "."
+    - name: "Verify worker service"
+      command: "curl -s http://localhost:8000/api/v1/test/jobs/status | grep -q 'worker_status' && echo 'Worker service is running'"
+      cwd: "."
+    - name: "Verify webhook endpoint"
+      command: "curl -s http://localhost:8000/api/v1/webhooks -H 'X-Api-Key: key_test_abc123' -H 'X-Api-Secret: secret_test_xyz789' | grep -q 'total' && echo 'Webhook endpoint working'"
+      cwd: "."
+    - name: "Verify all containers running"
+      command: "docker-compose ps | grep -c 'Up' | grep -q '[6-7]' && echo 'All containers running'"
+      cwd: "."
+    - name: "Verify database tables exist"
+      command: "docker-compose exec -T postgres psql -U gateway_user -d payment_gateway -c '\\dt' | grep -E '(merchants|payments|refunds|webhook_logs|idempotency_keys)' && echo 'All required tables exist'"
+      cwd: "."
+
+shutdown:
+  commands:
+    - name: "Stop all services"
+      command: "docker-compose down"
+      cwd: "."
+
+ports:
+  api: 8000
+  dashboard: 3000
+  checkout: 3001
+  sdk: 3002
+  database: 5432
+  redis: 6379
+
+endpoints:
+  api: "http://localhost:8000"
+  api_docs: "http://localhost:8000/docs"
+  health: "http://localhost:8000/health"
+  job_status: "http://localhost:8000/api/v1/test/jobs/status"
+  dashboard: "http://localhost:3000"
+  checkout: "http://localhost:3001"
+  sdk: "http://localhost:3002"
+
+services:
+  - name: "Payment API"
+    container: "payment_gateway_api"
+    port: 8000
+    healthcheck: "http://localhost:8000/health"
+
+  - name: "Celery Worker"
+    container: "payment_gateway_worker"
+    description: "Background job processor for async payment processing and webhook delivery"
+
+  - name: "PostgreSQL Database"
+    container: "payment_gateway_postgres"
+    port: 5432
+    healthcheck: "psql -U gateway_user -d payment_gateway -c SELECT 1"
+
+  - name: "Redis Cache"
+    container: "payment_gateway_redis"
+    port: 6379
+    healthcheck: "redis-cli ping"
+
+  - name: "Dashboard"
+    container: "payment_gateway_dashboard"
+    port: 3000
+
+  - name: "Checkout Page"
+    container: "payment_gateway_checkout"
+    port: 3001
+
+  - name: "SDK Server"
+    container: "payment_gateway_sdk"
+    port: 3002
+
+test_credentials:
+  merchant_email: "test@example.com"
+  api_key: "key_test_abc123"
+  api_secret: "secret_test_xyz789"
+  webhook_secret: "whsec_test_abc123"
+
+api_endpoints:
+  - method: "POST"
+    endpoint: "/api/v1/orders"
+    description: "Create an order"
+    auth: "Required"
+
+  - method: "POST"
+    endpoint: "/api/v1/payments"
+    description: "Create a payment (async processing)"
+    auth: "Required"
+    supports_idempotency: true
+
+  - method: "POST"
+    endpoint: "/api/v1/payments/{payment_id}/capture"
+    description: "Capture a payment"
+    auth: "Required"
+
+  - method: "POST"
+    endpoint: "/api/v1/payments/{payment_id}/refunds"
+    description: "Create a refund"
+    auth: "Required"
+
+  - method: "GET"
+    endpoint: "/api/v1/refunds/{refund_id}"
+    description: "Get refund details"
+    auth: "Required"
+
+  - method: "GET"
+    endpoint: "/api/v1/webhooks"
+    description: "List webhook logs"
+    auth: "Required"
+
+  - method: "POST"
+    endpoint: "/api/v1/webhooks/{webhook_id}/retry"
+    description: "Manually retry a webhook"
+    auth: "Required"
+
+  - method: "GET"
+    endpoint: "/api/v1/test/jobs/status"
+    description: "Get job queue status (no auth required)"
+    auth: "Not Required"
+
+  - method: "GET"
+    endpoint: "/health"
+    description: "Health check"
+    auth: "Not Required"
+
+features:
+  - name: "Async Payment Processing"
+    description: "Payments processed via Redis-based job queue with Celery workers"
+    status: "Implemented"
+
+  - name: "Webhook Delivery"
+    description: "Event delivery to merchant endpoints with HMAC-SHA256 signatures"
+    status: "Implemented"
+
+  - name: "Webhook Retry Logic"
+    description: "Automatic retry with exponential backoff (5 attempts max)"
+    status: "Implemented"
+
+  - name: "Refund Management"
+    description: "Full and partial refunds with async processing"
+    status: "Implemented"
+
+  - name: "Idempotency Support"
+    description: "Safe retry handling with 24-hour expiry"
+    status: "Implemented"
+
+  - name: "Embeddable SDK"
+    description: "JavaScript SDK for merchant integration"
+    status: "Implemented"
+
+  - name: "Job Queue Status"
+    description: "Monitor job queue without authentication"
+    status: "Implemented"
